@@ -1,14 +1,14 @@
 # Collector.shop
 
-POC du bloc 3 « Superviser et assurer le développement des applications logicielles » (CESI, Mastère MAALSI).
+POC du site Collector.
 
-Fonctionnalité métier : le changement de prix d'un article publie un événement `PriceChanged`, qui déclenche la notification des acheteurs qui suivent l'article et l'analyse par le service anti-fraude (alerte au back-office).
+Fonctionnalité métier choisie : le changement de prix d'un article publie un événement `PriceChanged`, qui déclenche la notification des acheteurs qui suivent l'article et l'analyse par le service anti-fraude (alerte au back-office).
 
 ## Structure du monorepo
 
 | Dossier | Contenu |
 |---|---|
-| `services/` | Services NestJS : `catalogue-service`, `notification-service`, `fraud-service` (une base PostgreSQL par service) |
+| `services/` | Services NestJS : `catalogue-service`, `notification-service`, `fraud-service` (une bdd PostgreSQL par service) |
 | `apps/` | Applications React : `front-office`, `back-office` |
 | `packages/` | Code partagé, dont les contrats d'événements versionnés (`events`) |
 | `infra/` | `terraform/` (cluster EKS) et `k8s/` (manifestes Kubernetes) |
