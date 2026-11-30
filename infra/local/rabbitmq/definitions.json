@@ -1,0 +1,49 @@
+{
+  "exchanges": [
+    {
+      "name": "catalogue.events",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "notification.price-changed",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+    {
+      "name": "fraud.catalogue-events",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": { "x-queue-type": "quorum" }
+    }
+  ],
+  "bindings": [
+    {
+      "source": "catalogue.events",
+      "destination": "notification.price-changed",
+      "destination_type": "queue",
+      "routing_key": "price.changed.v1",
+      "arguments": {}
+    },
+    {
+      "source": "catalogue.events",
+      "destination": "fraud.catalogue-events",
+      "destination_type": "queue",
+      "routing_key": "price.changed.v1",
+      "arguments": {}
+    },
+    {
+      "source": "catalogue.events",
+      "destination": "fraud.catalogue-events",
+      "destination_type": "queue",
+      "routing_key": "article.created.v1",
+      "arguments": {}
+    }
+  ]
+}
