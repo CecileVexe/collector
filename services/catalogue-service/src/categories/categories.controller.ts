@@ -1,7 +1,6 @@
 import { Body, Controller, Get, NotFoundException, Param, Patch, Post } from '@nestjs/common';
 import { z } from 'zod';
-import { ROLE_ADMIN } from '../auth/authenticated-user.js';
-import { Public, Roles } from '../auth/decorators.js';
+import { Public, ROLE_ADMIN, Roles } from '@collector/service-kit';
 import { CategoriesRepository } from './categories.repository.js';
 
 const categorySchema = z.object({ name: z.string().trim().min(2).max(80) });

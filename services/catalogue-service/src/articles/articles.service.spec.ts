@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { CatalogueRoutingKeys, priceChangedV1Schema, articleCreatedV1Schema } from '@collector/events';
 import type { CategoriesRepository } from '../categories/categories.repository.js';
-import type { Database, Queryable } from '../database/database.js';
+import type { Database, Queryable } from '@collector/service-kit';
 import type { OutboxRepository } from '../outbox/outbox.repository.js';
 import type { Article, ArticlesRepository } from './articles.repository.js';
 import { ArticlesService } from './articles.service.js';

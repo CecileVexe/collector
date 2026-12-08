@@ -5,10 +5,12 @@ import { RabbitMQContainer, type StartedRabbitMQContainer } from '@testcontainer
 import pg from 'pg';
 import request from 'supertest';
 import { CatalogueRoutingKeys, priceChangedV1Schema, articleCreatedV1Schema } from '@collector/events';
-import { migrate } from '../src/database/migrate.js';
+import { join } from 'node:path';
+import { migrate } from '@collector/service-kit';
 import { declareTestTopology, waitForMessage } from './support/broker.js';
 import { TEST_ISSUER, TestTokenIssuer } from './support/token-issuer.js';
 
+const MIGRATIONS_DIR = join(import.meta.dirname, '..', 'migrations');
 const PRICE_QUEUE = 'test.price-changed';
 const CREATED_QUEUE = 'test.article-created';
 
@@ -30,7 +32,7 @@ describe('catalogue-service (intégration : PostgreSQL + RabbitMQ réels)', () =
       issuer.start(),
     ]).then(([pgContainer, mqContainer]) => [pgContainer, mqContainer] as const);
 
-    await migrate(postgres.getConnectionUri());
+    await migrate(postgres.getConnectionUri(), MIGRATIONS_DIR);
     await declareTestTopology(rabbitmq.getAmqpUrl(), {
       [PRICE_QUEUE]: CatalogueRoutingKeys.priceChangedV1,
       [CREATED_QUEUE]: CatalogueRoutingKeys.articleCreatedV1,
@@ -158,6 +160,6 @@ describe('catalogue-service (intégration : PostgreSQL + RabbitMQ réels)', () =
   });
 
   it('migrations rejouables sans effet (verrou consultatif + table schema_migrations)', async () => {
-    await expect(migrate(postgres.getConnectionUri())).resolves.toEqual([]);
+    await expect(migrate(postgres.getConnectionUri(), MIGRATIONS_DIR)).resolves.toEqual([]);
   });
 });

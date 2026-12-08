@@ -38,7 +38,7 @@ jobs:
         run: npm ci
 
       - name: Compilation des paquets partagés
-        run: npm run build -w @collector/events
+        run: npm run build:packages
 
       - name: Lint
         run: npm run lint -w "$WORKSPACE" --if-present

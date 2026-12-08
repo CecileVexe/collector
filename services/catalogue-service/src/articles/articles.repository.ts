@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Database, type Queryable } from '../database/database.js';
+import { Database, type Queryable } from '@collector/service-kit';
 
 export interface Article {
   id: string;

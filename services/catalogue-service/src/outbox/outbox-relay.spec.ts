@@ -1,5 +1,5 @@
 import { loadConfig } from '../config/app-config.js';
-import type { Database, Queryable } from '../database/database.js';
+import type { Database, Queryable } from '@collector/service-kit';
 import type { EventPublisher } from '../messaging/event-publisher.js';
 import { OutboxRelay } from './outbox-relay.js';
 import type { OutboxMessage, OutboxRepository } from './outbox.repository.js';

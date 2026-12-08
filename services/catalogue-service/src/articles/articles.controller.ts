@@ -1,7 +1,6 @@
 import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { z } from 'zod';
-import { ROLE_USER, type AuthenticatedUser } from '../auth/authenticated-user.js';
-import { CurrentUser, Public, Roles } from '../auth/decorators.js';
+import { type AuthenticatedUser, CurrentUser, Public, ROLE_USER, Roles } from '@collector/service-kit';
 import {
   changePriceSchema,
   createArticleSchema,
