@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Queryable } from '../database/database.js';
+import type { Queryable } from '@collector/service-kit';
 
 export interface OutboxMessage {
   id: string;

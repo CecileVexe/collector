@@ -7,6 +7,14 @@
       "auto_delete": false,
       "internal": false,
       "arguments": {}
+    },
+    {
+      "name": "collector.dead-letter",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
     }
   ],
   "queues": [
@@ -14,13 +22,39 @@
       "name": "notification.price-changed",
       "durable": true,
       "auto_delete": false,
-      "arguments": { "x-queue-type": "quorum" }
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-dead-letter-exchange": "collector.dead-letter",
+        "x-dead-letter-routing-key": "notification.price-changed",
+        "x-delivery-limit": 5
+      }
+    },
+    {
+      "name": "notification.price-changed.dlq",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
     },
     {
       "name": "fraud.catalogue-events",
       "durable": true,
       "auto_delete": false,
-      "arguments": { "x-queue-type": "quorum" }
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-dead-letter-exchange": "collector.dead-letter",
+        "x-dead-letter-routing-key": "fraud.catalogue-events",
+        "x-delivery-limit": 5
+      }
+    },
+    {
+      "name": "fraud.catalogue-events.dlq",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
     }
   ],
   "bindings": [
@@ -43,6 +77,20 @@
       "destination": "fraud.catalogue-events",
       "destination_type": "queue",
       "routing_key": "article.created.v1",
+      "arguments": {}
+    },
+    {
+      "source": "collector.dead-letter",
+      "destination": "notification.price-changed.dlq",
+      "destination_type": "queue",
+      "routing_key": "notification.price-changed",
+      "arguments": {}
+    },
+    {
+      "source": "collector.dead-letter",
+      "destination": "fraud.catalogue-events.dlq",
+      "destination_type": "queue",
+      "routing_key": "fraud.catalogue-events",
       "arguments": {}
     }
   ]

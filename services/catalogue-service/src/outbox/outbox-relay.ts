@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
-import { Database } from '../database/database.js';
+import { Database } from '@collector/service-kit';
 import { EventPublisher } from '../messaging/event-publisher.js';
 import { OutboxRepository } from './outbox.repository.js';
 

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Database } from '../database/database.js';
+import { Database } from '@collector/service-kit';
 
 export interface Category {
   id: string;

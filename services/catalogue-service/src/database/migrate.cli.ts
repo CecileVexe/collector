@@ -1,10 +1,4 @@
-import { migrate } from './migrate.js';
+import { join } from 'node:path';
+import { runMigrationsCli } from '@collector/service-kit';
 
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) {
-  console.error('DATABASE_URL manquante');
-  process.exit(1);
-}
-
-const executed = await migrate(databaseUrl);
-console.log(executed.length ? `Migrations appliquées : ${executed.join(', ')}` : 'Base déjà à jour');
+await runMigrationsCli(join(import.meta.dirname, '..', '..', 'migrations'));

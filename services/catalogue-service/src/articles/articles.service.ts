@@ -5,9 +5,8 @@ import {
   type ArticleCreatedV1,
   type PriceChangedV1,
 } from '@collector/events';
-import type { AuthenticatedUser } from '../auth/authenticated-user.js';
+import { type AuthenticatedUser, Database } from '@collector/service-kit';
 import { CategoriesRepository } from '../categories/categories.repository.js';
-import { Database } from '../database/database.js';
 import { OutboxRepository } from '../outbox/outbox.repository.js';
 import { ArticlesRepository, type Article } from './articles.repository.js';
 import type { CreateArticleDto } from './articles.schemas.js';
