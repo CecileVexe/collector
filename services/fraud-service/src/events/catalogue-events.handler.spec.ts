@@ -5,11 +5,8 @@ import { CatalogueEventsHandler } from './catalogue-events.handler.js';
 import type { FraudRepository } from './fraud.repository.js';
 
 const config = loadConfig({
-  DB_NAME: 'test',
-  DB_USER: 'test',
-  DB_PASSWORD: 'test',
-  RABBITMQ_USER: 'test',
-  RABBITMQ_PASSWORD: 'test',
+  DATABASE_URL: 'postgres://unused',
+  RABBITMQ_URL: 'amqp://unused',
   OIDC_ISSUER: 'http://localhost:8080/realms/collector',
 });
 

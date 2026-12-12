@@ -42,7 +42,7 @@ while grep -q change-me .env; do sed -i "0,/change-me/s//$(openssl rand -hex 16)
 for s in catalogue fraud notification; do
   d=services/$s-service; U=$(echo $s | tr a-z A-Z)
   cp $d/.env.example $d/.env
-  sed -i "s/^DB_PASSWORD=.*/DB_PASSWORD=$(grep ^${U}_DB_PASSWORD= .env | cut -d= -f2)/; s/^RABBITMQ_PASSWORD=.*/RABBITMQ_PASSWORD=$(grep ^${U}_MQ_PASSWORD= .env | cut -d= -f2)/" $d/.env
+  sed -i "s/${U}_DB_PASSWORD/$(grep ^${U}_DB_PASSWORD= .env | cut -d= -f2)/; s/${U}_MQ_PASSWORD/$(grep ^${U}_MQ_PASSWORD= .env | cut -d= -f2)/" $d/.env
 done
 ```
 
