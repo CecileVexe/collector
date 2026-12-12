@@ -11,6 +11,9 @@ COPY apps/back-office apps/back-office
 RUN npm run build -w @collector/back-office
 
 FROM nginxinc/nginx-unprivileged:1.29.8-alpine AS runtime
+USER root
+RUN apk upgrade --no-cache
+USER 101
 COPY apps/back-office/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/apps/back-office/dist /usr/share/nginx/html
 EXPOSE 8080

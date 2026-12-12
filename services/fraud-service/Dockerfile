@@ -19,8 +19,11 @@ COPY package.json package-lock.json .npmrc ./
 COPY packages/events/package.json packages/events/
 COPY packages/service-kit/package.json packages/service-kit/
 COPY services/fraud-service/package.json services/fraud-service/
-RUN npm ci --ignore-scripts --omit=dev -w @collector/events -w @collector/service-kit -w @collector/fraud-service \
-  && npm cache clean --force
+RUN apk upgrade --no-cache \
+  && npm ci --ignore-scripts --omit=dev -w @collector/events -w @collector/service-kit -w @collector/fraud-service \
+  && npm cache clean --force \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /root/.npm
 COPY --from=build /app/packages/events/dist packages/events/dist
 COPY --from=build /app/packages/service-kit/dist packages/service-kit/dist
 COPY --from=build /app/services/fraud-service/dist services/fraud-service/dist
