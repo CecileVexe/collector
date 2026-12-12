@@ -1,0 +1,6 @@
+{
+  "oidcAuthority": "http://localhost:8080/realms/collector",
+  "oidcClientId": "collector-front",
+  "catalogueUrl": "http://localhost:3010",
+  "notificationUrl": "http://localhost:3030"
+}
