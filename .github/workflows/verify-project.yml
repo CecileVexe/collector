@@ -12,6 +12,10 @@ on:
       slug:
         required: true
         type: string
+      dockerfile:
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -59,3 +63,26 @@ jobs:
           path: ${{ inputs.path }}/coverage/lcov.info
           if-no-files-found: ignore
           retention-days: 7
+
+  image:
+    name: ${{ inputs.slug }} (image + Trivy)
+    needs: verify
+    if: inputs.dockerfile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PROJECT_PATH: ${{ inputs.path }}
+      IMAGE: collector/${{ inputs.slug }}:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Construction de l'image
+        run: docker build --file "$PROJECT_PATH/Dockerfile" --tag "$IMAGE" .
+
+      - name: Scan de l'image (Trivy, vulnérabilités critiques et hautes corrigeables)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.77.0 image --no-progress --exit-code 1 \
+            --severity CRITICAL,HIGH --ignore-unfixed "$IMAGE"
