@@ -6,6 +6,7 @@ export const APP_CONFIG = Symbol('APP_CONFIG');
 const configSchema = z
   .object({
     PORT: z.coerce.number().int().positive().default(3000),
+    CORS_ORIGINS: z.string().default('http://localhost:3000,http://localhost:3001'),
     DATABASE_URL: z.string().min(1),
     RABBITMQ_URL: z.string().min(1),
     RABBITMQ_QUEUE: z.string().min(1).default('fraud.catalogue-events'),
@@ -19,6 +20,7 @@ const configSchema = z
   })
   .transform((env) => ({
     port: env.PORT,
+    corsOrigins: env.CORS_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean),
     databaseUrl: env.DATABASE_URL,
     rabbitmq: { url: env.RABBITMQ_URL, queue: env.RABBITMQ_QUEUE },
     oidc: oidcOptionsFromIssuer(env.OIDC_ISSUER, env.OIDC_AUDIENCE, env.OIDC_JWKS_URI),

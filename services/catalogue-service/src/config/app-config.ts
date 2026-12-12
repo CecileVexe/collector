@@ -5,6 +5,7 @@ export const APP_CONFIG = Symbol('APP_CONFIG');
 const configSchema = z
   .object({
     PORT: z.coerce.number().int().positive().default(3000),
+    CORS_ORIGINS: z.string().default('http://localhost:3000,http://localhost:3001'),
     DATABASE_URL: z.string().min(1),
     RABBITMQ_URL: z.string().min(1),
     OIDC_ISSUER: z.url(),
@@ -15,6 +16,7 @@ const configSchema = z
   })
   .transform((env) => ({
     port: env.PORT,
+    corsOrigins: env.CORS_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean),
     databaseUrl: env.DATABASE_URL,
     rabbitmqUrl: env.RABBITMQ_URL,
     oidc: {
