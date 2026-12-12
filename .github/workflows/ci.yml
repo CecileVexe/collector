@@ -58,6 +58,7 @@ jobs:
       workspace: ${{ matrix.project.name }}
       path: ${{ matrix.project.path }}
       slug: ${{ matrix.project.slug }}
+      dockerfile: ${{ matrix.project.dockerfile }}
 
   ci-ok:
     name: CI OK
