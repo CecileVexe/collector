@@ -84,6 +84,24 @@ npm run dev -w @collector/front-office   # http://localhost:3000
 npm run dev -w @collector/back-office    # http://localhost:3001
 ```
 
+## Option : tout lancer dans Docker
+
+Chaque service et chaque front a son propre `Dockerfile`. Pour lancer toute l'application en conteneurs :
+
+```bash
+docker compose --profile app up --build
+```
+
+Les migrations s'exécutent automatiquement (conteneurs `*-service-migrate`) avant le démarrage de chaque service. Les adresses sont les mêmes qu'en local (3000, 3001, 3010, 3020, 3030).
+
+Reconstruire et relancer un seul service après une modification :
+
+```bash
+docker compose --profile app up --build fraud-service
+```
+
+Arrêter l'application : `docker compose --profile app down`.
+
 ## Adresses et comptes
 
 | Élément | Adresse | Accès |
