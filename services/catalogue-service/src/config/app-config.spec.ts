@@ -3,8 +3,11 @@ import { loadConfig } from './app-config.js';
 describe('loadConfig', () => {
   it('déduit l’adresse des clés publiques de l’émetteur', () => {
     const config = loadConfig({
-      DATABASE_URL: 'postgres://x',
-      RABBITMQ_URL: 'amqp://x',
+      DB_NAME: 'test',
+      DB_USER: 'test',
+      DB_PASSWORD: 'test',
+      RABBITMQ_USER: 'test',
+      RABBITMQ_PASSWORD: 'test',
       OIDC_ISSUER: 'http://localhost:8080/realms/collector',
     });
 
@@ -14,6 +17,6 @@ describe('loadConfig', () => {
   });
 
   it('refuse de démarrer sans configuration obligatoire', () => {
-    expect(() => loadConfig({})).toThrow(/DATABASE_URL/);
+    expect(() => loadConfig({})).toThrow(/DB_NAME/);
   });
 });

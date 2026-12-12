@@ -9,6 +9,7 @@ import request from 'supertest';
 import { CatalogueRoutingKeys } from '@collector/events';
 import { migrate } from '@collector/service-kit';
 import { declareConsumerTopology, eventually, publishEvent, waitForMessage } from './support/broker.js';
+import { connectionEnv } from './support/connection-env.js';
 import { TEST_ISSUER, TestTokenIssuer } from './support/token-issuer.js';
 
 const QUEUE = 'fraud.catalogue-events';
@@ -48,8 +49,7 @@ describe('fraud-service (intégration : PostgreSQL + RabbitMQ réels)', () => {
     ]);
 
     Object.assign(process.env, {
-      DATABASE_URL: postgres.getConnectionUri(),
-      RABBITMQ_URL: rabbitmq.getAmqpUrl(),
+      ...connectionEnv(postgres, rabbitmq),
       OIDC_ISSUER: TEST_ISSUER,
       OIDC_JWKS_URI: issuer.jwksUri,
     });

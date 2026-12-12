@@ -4,6 +4,7 @@ export * from './auth/decorators.js';
 export * from './auth/jwt-auth.guard.js';
 export * from './auth/oidc-options.js';
 export * from './auth/token-verifier.js';
+export * from './config/connections.js';
 export * from './database/database.js';
 export * from './database/database.module.js';
 export * from './database/migrate.js';

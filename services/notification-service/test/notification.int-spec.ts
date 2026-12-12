@@ -10,6 +10,7 @@ import { GenericContainer, Wait, type StartedTestContainer } from 'testcontainer
 import { CatalogueRoutingKeys } from '@collector/events';
 import { migrate } from '@collector/service-kit';
 import { declareConsumerTopology, eventually, publishEvent } from './support/broker.js';
+import { connectionEnv } from './support/connection-env.js';
 import { TEST_ISSUER, TestTokenIssuer } from './support/token-issuer.js';
 
 const QUEUE = 'notification.price-changed';
@@ -46,8 +47,7 @@ describe('notification-service (intégration : PostgreSQL, RabbitMQ et serveur S
     await declareConsumerTopology(rabbitmq.getAmqpUrl(), QUEUE, [CatalogueRoutingKeys.priceChangedV1]);
 
     Object.assign(process.env, {
-      DATABASE_URL: postgres.getConnectionUri(),
-      RABBITMQ_URL: rabbitmq.getAmqpUrl(),
+      ...connectionEnv(postgres, rabbitmq),
       OIDC_ISSUER: TEST_ISSUER,
       OIDC_JWKS_URI: issuer.jwksUri,
       SMTP_URL: `smtp://${mailpit.getHost()}:${mailpit.getMappedPort(1025)}`,

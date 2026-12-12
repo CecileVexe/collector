@@ -1,6 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import pg from 'pg';
+import { databaseUrlFromEnv } from '../config/connections.js';
 
 const MIGRATION_LOCK_ID = 727274;
 
@@ -38,11 +39,6 @@ export async function migrate(databaseUrl: string, migrationsDir: string): Promi
 }
 
 export async function runMigrationsCli(migrationsDir: string): Promise<void> {
-  const databaseUrl = process.env.DATABASE_URL;
-  if (!databaseUrl) {
-    console.error('DATABASE_URL manquante');
-    process.exit(1);
-  }
-  const executed = await migrate(databaseUrl, migrationsDir);
+  const executed = await migrate(databaseUrlFromEnv(), migrationsDir);
   console.log(executed.length ? `Migrations appliquées : ${executed.join(', ')}` : 'Base déjà à jour');
 }

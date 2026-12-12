@@ -5,8 +5,11 @@ import { OutboxRelay } from './outbox-relay.js';
 import type { OutboxMessage, OutboxRepository } from './outbox.repository.js';
 
 const config = loadConfig({
-  DATABASE_URL: 'postgres://unused',
-  RABBITMQ_URL: 'amqp://unused',
+  DB_NAME: 'test',
+  DB_USER: 'test',
+  DB_PASSWORD: 'test',
+  RABBITMQ_USER: 'test',
+  RABBITMQ_PASSWORD: 'test',
   OIDC_ISSUER: 'http://localhost:8080/realms/collector',
 });
 
