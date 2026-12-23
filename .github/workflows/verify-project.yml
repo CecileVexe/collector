@@ -37,7 +37,7 @@ env:
 
 jobs:
   lint:
-    name: ${{ inputs.slug }} · lint
+    name: lint
     if: inputs.lint
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -50,7 +50,7 @@ jobs:
         run: npm run lint -w "$WORKSPACE"
 
   unit:
-    name: ${{ inputs.slug }} · tests unitaires
+    name: tests unitaires
     if: inputs.unit
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -70,7 +70,7 @@ jobs:
           retention-days: 7
 
   integration:
-    name: ${{ inputs.slug }} · tests d'intégration
+    name: tests d'intégration
     if: inputs.integration
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -83,7 +83,7 @@ jobs:
         run: npm run test:integration -w "$WORKSPACE"
 
   build:
-    name: ${{ inputs.slug }} · compilation
+    name: compilation
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -95,7 +95,7 @@ jobs:
         run: npm run build -w "$WORKSPACE" --if-present
 
   image:
-    name: ${{ inputs.slug }} · image + Trivy
+    name: image + Trivy
     needs: [lint, unit, integration, build]
     if: ${{ !failure() && !cancelled() && inputs.dockerfile }}
     runs-on: ubuntu-24.04
