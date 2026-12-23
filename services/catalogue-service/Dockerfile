@@ -28,6 +28,7 @@ COPY --from=build /app/packages/events/dist packages/events/dist
 COPY --from=build /app/packages/service-kit/dist packages/service-kit/dist
 COPY --from=build /app/services/catalogue-service/dist services/catalogue-service/dist
 COPY services/catalogue-service/migrations services/catalogue-service/migrations
+COPY services/catalogue-service/seeds services/catalogue-service/seeds
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=3 \

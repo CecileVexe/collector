@@ -83,7 +83,7 @@ services:
       - "127.0.0.1:8025:8025"
 
   catalogue-service-migrate:
-    profiles: ["app"]
+    profiles: ["app", "seed"]
     build:
       context: .
       dockerfile: services/catalogue-service/Dockerfile
@@ -153,7 +153,7 @@ services:
         condition: service_started
 
   notification-service-migrate:
-    profiles: ["app"]
+    profiles: ["app", "seed"]
     build:
       context: .
       dockerfile: services/notification-service/Dockerfile
@@ -205,6 +205,34 @@ services:
     image: collector/back-office:local
     ports:
       - "127.0.0.1:3001:8080"
+
+  catalogue-service-seed:
+    profiles: ["seed"]
+    build:
+      context: .
+      dockerfile: services/catalogue-service/Dockerfile
+    image: collector/catalogue-service:local
+    command: ["node", "services/catalogue-service/dist/database/seed.cli.js"]
+    environment:
+      DATABASE_URL: postgres://catalogue:${CATALOGUE_DB_PASSWORD:?}@postgres:5432/catalogue
+    depends_on:
+      catalogue-service-migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
+  notification-service-seed:
+    profiles: ["seed"]
+    build:
+      context: .
+      dockerfile: services/notification-service/Dockerfile
+    image: collector/notification-service:local
+    command: ["node", "services/notification-service/dist/database/seed.cli.js"]
+    environment:
+      DATABASE_URL: postgres://notification:${NOTIFICATION_DB_PASSWORD:?}@postgres:5432/notification
+    depends_on:
+      notification-service-migrate:
+        condition: service_completed_successfully
+    restart: "no"
 
 volumes:
   postgres-data:

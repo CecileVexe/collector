@@ -17,7 +17,9 @@
     "test:cov": "vitest run --coverage",
     "test:integration": "vitest run --config ./vitest.config.integration.ts",
     "start:local": "node --env-file=.env dist/main.js",
-    "migrate:local": "node --env-file=.env dist/database/migrate.cli.js"
+    "migrate:local": "node --env-file=.env dist/database/migrate.cli.js",
+    "seed": "node dist/database/seed.cli.js",
+    "seed:local": "node --env-file=.env dist/database/seed.cli.js"
   },
   "dependencies": {
     "@collector/events": "*",

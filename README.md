@@ -84,6 +84,17 @@ npm run dev -w @collector/front-office   # http://localhost:3000
 npm run dev -w @collector/back-office    # http://localhost:3001
 ```
 
+### 7. (Optionnel) Insérer les données de démonstration
+
+```bash
+(cd services/catalogue-service && npm run seed:local)
+(cd services/notification-service && npm run seed:local)
+```
+
+Insère 35 articles (vendus par `alice` et `bob`, répartis dans les 5 catégories) et quelques abonnements (`bob` suit deux articles d'`alice`).
+
+Avec Docker : `docker compose --profile app --profile seed up -d --build`.
+
 ## Option : tout lancer dans Docker
 
 Chaque service et chaque front a son propre `Dockerfile`. Pour lancer toute l'application en conteneurs :
