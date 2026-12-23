@@ -22,7 +22,7 @@ services:
       retries: 20
 
   rabbitmq:
-    image: rabbitmq:4.4.1-management-alpine
+    image: rabbitmq:4.4.2-management-alpine
     hostname: rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_ADMIN_USER:?}
@@ -55,7 +55,7 @@ services:
     restart: "no"
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8.1
+    image: quay.io/keycloak/keycloak:26.8.4
     command: ["start-dev", "--import-realm"]
     depends_on:
       postgres:

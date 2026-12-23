@@ -120,11 +120,11 @@ jobs:
             terraform -chdir="$stack" init -backend=false -input=false
             terraform -chdir="$stack" validate
           done
-      - name: Scan de configuration (Trivy, critiques et hautes)
+      - name: Scan de configuration Terraform et Kubernetes (Trivy, critiques et hautes)
         run: |
           docker run --rm -v "$PWD:/repo" -w /repo aquasec/trivy:0.77.0 config \
             --exit-code 1 --severity CRITICAL,HIGH \
-            --ignorefile infra/terraform/.trivyignore.yaml infra/terraform
+            --ignorefile infra/.trivyignore.yaml infra
 
   ci-ok:
     name: CI OK
