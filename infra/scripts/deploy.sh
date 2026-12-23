@@ -17,6 +17,21 @@ case "$environment" in
   *) echo "Environnement inconnu : $environment" >&2 ; exit 1 ;;
 esac
 
+diagnose() {
+  echo "::group::Diagnostic : pods et événements de $environment"
+  kubectl get nodes -o wide || true
+  kubectl get pods --namespace "$environment" -o wide || true
+  kubectl get events --namespace "$environment" --sort-by=.lastTimestamp | tail -20 || true
+  echo "::endgroup::"
+}
+
+ready_nodes="$(kubectl get nodes --no-headers 2>/dev/null | awk '$2 == "Ready"' | wc -l)"
+if [ "$ready_nodes" -eq 0 ]; then
+  echo "Aucun nœud prêt dans le cluster : relancer le workflow Infrastructure (destroy puis apply) avant de déployer" >&2
+  exit 1
+fi
+echo "Nœuds prêts : $ready_nodes"
+
 render() {
   python3 "$root/scripts/render.py" "$@"
 }
@@ -41,9 +56,12 @@ run_job() {
     fi
     sleep 5
   done
-  kubectl logs "job/$project-$task" --namespace "$environment" || true
+  if [ "$succeeded" = "1" ] || [ "$failed" = "True" ]; then
+    kubectl logs "job/$project-$task" --namespace "$environment" --tail=50 || true
+  fi
   echo "::endgroup::"
   if [ "$succeeded" != "1" ]; then
+    diagnose
     echo "Le job $task de $project a échoué : la version en place n'est pas modifiée" >&2
     exit 1
   fi
@@ -51,6 +69,7 @@ run_job() {
 
 wait_rollout() {
   if ! kubectl rollout status "deployment/$project" --namespace "$environment" --timeout=300s; then
+    diagnose
     echo "Déploiement en échec : retour à la version précédente" >&2
     kubectl rollout undo "deployment/$project" --namespace "$environment" || true
     kubectl rollout status "deployment/$project" --namespace "$environment" --timeout=300s || true
