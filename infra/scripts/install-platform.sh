@@ -47,13 +47,19 @@ fi
 echo "Load balancer : $lb_hostname"
 
 lb_ip=""
-for _ in $(seq 1 60); do
-  lb_ip="$(getent ahostsv4 "$lb_hostname" | awk '{print $1}' | sort -u | head -n1 || true)"
-  [ -n "$lb_ip" ] && break
+for attempt in $(seq 1 60); do
+  for ip in $(getent ahostsv4 "$lb_hostname" | awk '{print $1}' | sort -u); do
+    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://$ip/" || true)"
+    echo "Essai $attempt : $ip -> $code"
+    if [ "$code" = "404" ]; then
+      lb_ip="$ip"
+      break 2
+    fi
+  done
   sleep 10
 done
 if [ -z "$lb_ip" ]; then
-  echo "Le nom du load balancer ne se résout pas après 10 minutes" >&2
+  echo "Aucune adresse du load balancer ne répond après 10 minutes" >&2
   exit 1
 fi
 domain="$lb_ip.sslip.io"
@@ -78,7 +84,7 @@ kubectl wait --for=condition=Available apiservice/v1beta1.metrics.k8s.io --timeo
 echo "::endgroup::"
 
 echo "::group::Vérification du point d'entrée"
-code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "http://app.$domain/" || true)"
+code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "http://app.$domain/" || true)"
 echo "http://app.$domain/ -> $code (404 attendu : Traefik répond, aucune route)"
 if [ "$code" != "404" ]; then
   echo "Traefik ne répond pas sur le domaine" >&2
