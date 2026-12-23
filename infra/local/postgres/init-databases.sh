@@ -10,7 +10,9 @@ REVOKE ALL ON DATABASE :"name" FROM PUBLIC;
 SQL
 }
 
-create_database catalogue "$CATALOGUE_DB_PASSWORD"
-create_database notification "$NOTIFICATION_DB_PASSWORD"
-create_database fraud "$FRAUD_DB_PASSWORD"
-create_database keycloak "$KEYCLOAK_DB_PASSWORD"
+for name in catalogue notification fraud keycloak; do
+  variable="${name^^}_DB_PASSWORD"
+  if [ -n "${!variable:-}" ]; then
+    create_database "$name" "${!variable}"
+  fi
+done

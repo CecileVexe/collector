@@ -107,6 +107,72 @@ jobs:
       - name: Installation de la plateforme
         run: bash infra/scripts/install-platform.sh
 
+  databases:
+    name: Bases de données (PostgreSQL)
+    needs: platform
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [staging, production]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+      - name: Accès au cluster
+        run: aws eks update-kubeconfig --name collector --region "$AWS_REGION"
+      - name: PostgreSQL de l'environnement ${{ matrix.environment }}
+        env:
+          ENVIRONMENT: ${{ matrix.environment }}
+        run: bash infra/scripts/install-postgres.sh "$ENVIRONMENT" catalogue notification fraud
+
+  messaging:
+    name: Messagerie (RabbitMQ)
+    needs: platform
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+      - name: Accès au cluster
+        run: aws eks update-kubeconfig --name collector --region "$AWS_REGION"
+      - name: Opérateurs, cluster RabbitMQ et topologie par environnement
+        run: bash infra/scripts/install-rabbitmq.sh staging production
+
+  identity:
+    name: Identité (Keycloak)
+    needs: platform
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+      - name: Accès au cluster
+        run: aws eks update-kubeconfig --name collector --region "$AWS_REGION"
+      - name: Base, opérateur, Keycloak et royaumes
+        run: bash infra/scripts/install-keycloak.sh
+
   cluster-destroy:
     name: Cluster EKS (destruction)
     if: inputs.action == 'destroy'
