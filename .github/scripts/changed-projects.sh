@@ -11,6 +11,9 @@ all_projects() {
     [ -f "$dir/Dockerfile" ] && dockerfile=true
     jq -c --arg path "$dir" --arg slug "$(basename "$dir")" --argjson dockerfile "$dockerfile" \
       '{name: .name, path: $path, slug: $slug, dockerfile: $dockerfile,
+        lint: ((.scripts // {}) | has("lint")),
+        unit: ((.scripts // {}) | has("test:cov")),
+        integration: ((.scripts // {}) | has("test:integration")),
         uses: ([(.dependencies // {}) | keys[] | select(startswith("@collector/"))])}' "$manifest"
   done
 }
