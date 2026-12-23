@@ -138,6 +138,6 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "Résultats des jobs : $RESULTS"
-          if echo "$RESULTS" | grep -qE 'failure|cancelled'; then
+          if grep -qE 'failure|cancelled' <<< "$RESULTS"; then
             exit 1
           fi

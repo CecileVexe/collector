@@ -84,6 +84,29 @@ jobs:
           kubectl get nodes -o wide
           kubectl get pods -n kube-system
 
+  platform:
+    name: Plateforme du cluster
+    needs: cluster-apply
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+      - name: Accès au cluster
+        run: aws eks update-kubeconfig --name collector --region "$AWS_REGION"
+      - name: Installation de la plateforme
+        run: bash infra/scripts/install-platform.sh
+
   cluster-destroy:
     name: Cluster EKS (destruction)
     if: inputs.action == 'destroy'
