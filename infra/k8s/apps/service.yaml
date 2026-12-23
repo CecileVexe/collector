@@ -1,0 +1,125 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ${NAME}
+  labels:
+    app.kubernetes.io/name: ${NAME}
+    app.kubernetes.io/part-of: collector
+spec:
+  replicas: ${REPLICAS}
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ${NAME}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ${NAME}
+        app.kubernetes.io/part-of: collector
+        collector.io/database-access: "true"
+        collector.io/exposed: "true"
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: ${NAME}
+          image: "${IMAGE}"
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: PORT
+              value: "3000"
+            - name: CORS_ORIGINS
+              value: "${CORS_ORIGINS}"
+            - name: OIDC_ISSUER
+              value: "${OIDC_ISSUER}"
+            - name: OIDC_JWKS_URI
+              value: "${OIDC_JWKS_URI}"
+          envFrom:
+            - secretRef:
+                name: ${NAME}-runtime
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ${NAME}
+  labels:
+    app.kubernetes.io/name: ${NAME}
+spec:
+  selector:
+    app.kubernetes.io/name: ${NAME}
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ${NAME}
+  annotations:
+    cert-manager.io/cluster-issuer: "${CERT_ISSUER}"
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - "${HOST}"
+      secretName: ${NAME}-tls
+  rules:
+    - host: "${HOST}"
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ${NAME}
+                port:
+                  name: http
