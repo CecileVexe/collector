@@ -1,0 +1,84 @@
+name: Déploiement d'un projet
+
+on:
+  workflow_call:
+    inputs:
+      project:
+        required: true
+        type: string
+      path:
+        required: true
+        type: string
+      environment:
+        required: true
+        type: string
+      seed:
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  PROJECT: ${{ inputs.project }}
+  PROJECT_PATH: ${{ inputs.path }}
+  ENVIRONMENT: ${{ inputs.environment }}
+
+jobs:
+  deploy:
+    name: ${{ inputs.environment }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment:
+      name: ${{ inputs.environment }}
+    concurrency:
+      group: deploy-${{ inputs.environment }}-${{ inputs.project }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@15fdc3795efecc68a4aa05050ee88d5461c1e549 # v2.2.1
+      - name: Nom de l'image
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          tag="sha-${GITHUB_SHA::12}"
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "IMAGE=$REGISTRY/collector/$PROJECT:$tag" >> "$GITHUB_ENV"
+      - name: Image déjà publiée ?
+        id: existing
+        run: |
+          if aws ecr describe-images --repository-name "collector/$PROJECT" --image-ids imageTag="$TAG" >/dev/null 2>&1; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "Image $IMAGE déjà présente dans ECR : réutilisée"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Construction de l'image
+        if: steps.existing.outputs.found == 'false'
+        run: docker build --file "$PROJECT_PATH/Dockerfile" --tag "$IMAGE" .
+      - name: Scan Trivy avant publication
+        if: steps.existing.outputs.found == 'false'
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.77.0 image --no-progress --exit-code 1 \
+            --severity CRITICAL,HIGH --ignore-unfixed "$IMAGE"
+      - name: Publication dans ECR
+        if: steps.existing.outputs.found == 'false'
+        run: docker push "$IMAGE"
+      - name: Accès au cluster
+        run: aws eks update-kubeconfig --name collector --region "$AWS_REGION"
+      - name: Déploiement
+        env:
+          SEED: ${{ inputs.seed }}
+        run: bash infra/scripts/deploy.sh "$PROJECT" "$ENVIRONMENT" "$IMAGE" "$SEED"
