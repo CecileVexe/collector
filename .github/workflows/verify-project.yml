@@ -16,46 +16,51 @@ on:
         required: false
         type: boolean
         default: false
+      lint:
+        required: false
+        type: boolean
+        default: false
+      unit:
+        required: false
+        type: boolean
+        default: false
+      integration:
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+env:
+  WORKSPACE: ${{ inputs.workspace }}
+
 jobs:
-  verify:
-    name: ${{ inputs.slug }}
+  lint:
+    name: ${{ inputs.slug }} · lint
+    if: inputs.lint
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    env:
-      WORKSPACE: ${{ inputs.workspace }}
-      HUSKY: 0
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - name: Installation stricte des dépendances (lockfile)
-        run: npm ci
-
-      - name: Compilation des paquets partagés
-        run: npm run build:packages
-
+      - uses: ./.github/actions/setup-workspace
       - name: Lint
-        run: npm run lint -w "$WORKSPACE" --if-present
+        run: npm run lint -w "$WORKSPACE"
 
+  unit:
+    name: ${{ inputs.slug }} · tests unitaires
+    if: inputs.unit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
       - name: Tests unitaires et couverture
-        run: npm run test:cov -w "$WORKSPACE" --if-present
-
-      - name: Tests d'intégration
-        run: npm run test:integration -w "$WORKSPACE" --if-present
-
-      - name: Compilation
-        run: npm run build -w "$WORKSPACE" --if-present
-
+        run: npm run test:cov -w "$WORKSPACE"
       - name: Rapport de couverture
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -64,10 +69,35 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  integration:
+    name: ${{ inputs.slug }} · tests d'intégration
+    if: inputs.integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - name: Tests d'intégration (Testcontainers)
+        run: npm run test:integration -w "$WORKSPACE"
+
+  build:
+    name: ${{ inputs.slug }} · compilation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - name: Compilation
+        run: npm run build -w "$WORKSPACE" --if-present
+
   image:
-    name: ${{ inputs.slug }} (image + Trivy)
-    needs: verify
-    if: inputs.dockerfile
+    name: ${{ inputs.slug }} · image + Trivy
+    needs: [lint, unit, integration, build]
+    if: ${{ !failure() && !cancelled() && inputs.dockerfile }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:

@@ -59,11 +59,51 @@ jobs:
       path: ${{ matrix.project.path }}
       slug: ${{ matrix.project.slug }}
       dockerfile: ${{ matrix.project.dockerfile }}
+      lint: ${{ matrix.project.lint }}
+      unit: ${{ matrix.project.unit }}
+      integration: ${{ matrix.project.integration }}
+
+  dependencies-audit:
+    name: Audit des dépendances (npm audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Vulnérabilités connues (hautes et critiques)
+        run: npm audit --audit-level=high
+
+  sonar:
+    name: Qualité du code (SonarQube Cloud)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - name: Tests unitaires et couverture de tous les projets
+        run: npm run test:cov
+      - name: Chemins des rapports de couverture relatifs à la racine
+        run: |
+          for report in */*/coverage/lcov.info; do
+            dir="${report%/coverage/lcov.info}"
+            sed -i "s|^SF:|SF:$dir/|" "$report"
+          done
+      - name: Analyse et quality gate
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   ci-ok:
     name: CI OK
     if: always()
-    needs: [secrets-scan, changes, verify]
+    needs: [secrets-scan, changes, verify, dependencies-audit, sonar]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
