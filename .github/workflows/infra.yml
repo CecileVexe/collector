@@ -202,3 +202,5 @@ jobs:
       - name: Terraform destroy
         working-directory: infra/terraform/cluster
         run: terraform destroy -auto-approve
+      - name: Suppression des volumes EBS orphelins
+        run: bash infra/scripts/delete-orphan-volumes.sh collector
