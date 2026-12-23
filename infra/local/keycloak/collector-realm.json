@@ -82,6 +82,7 @@
   ],
   "users": [
     {
+      "id": "a11ce000-0000-4000-8000-000000000001",
       "username": "alice",
       "enabled": true,
       "email": "alice@collector.test",
@@ -100,6 +101,7 @@
       ]
     },
     {
+      "id": "b0b00000-0000-4000-8000-000000000002",
       "username": "bob",
       "enabled": true,
       "email": "bob@collector.test",
@@ -118,6 +120,7 @@
       ]
     },
     {
+      "id": "ad000000-0000-4000-8000-000000000003",
       "username": "admin-test",
       "enabled": true,
       "email": "admin@collector.test",
