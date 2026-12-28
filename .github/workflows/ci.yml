@@ -80,7 +80,7 @@ jobs:
   sonar:
     name: Qualité du code (SonarQube Cloud)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -89,10 +89,13 @@ jobs:
       - uses: ./.github/actions/setup-workspace
       - name: Tests unitaires et couverture de tous les projets
         run: npm run test:cov
+      - name: Tests d'intégration et couverture des services (Testcontainers)
+        run: npm run test:integration:cov
       - name: Chemins des rapports de couverture relatifs à la racine
         run: |
-          for report in */*/coverage/lcov.info; do
-            dir="${report%/coverage/lcov.info}"
+          for report in */*/coverage/lcov.info */*/coverage-integration/lcov.info; do
+            [ -f "$report" ] || continue
+            dir="${report%/coverage*/lcov.info}"
             sed -i "s|^SF:|SF:$dir/|" "$report"
           done
       - name: Analyse et quality gate
