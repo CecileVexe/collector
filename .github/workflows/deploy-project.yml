@@ -53,12 +53,22 @@ jobs:
           REGISTRY: ${{ steps.ecr.outputs.registry }}
         run: |
           tag="sha-${GITHUB_SHA::12}"
-          echo "TAG=$tag" >> "$GITHUB_ENV"
-          echo "IMAGE=$REGISTRY/collector/$PROJECT:$tag" >> "$GITHUB_ENV"
+          {
+            echo "TAG=$tag"
+            echo "IMAGE=$REGISTRY/collector/$PROJECT:$tag"
+            echo "SOURCE_HASH=$(bash infra/scripts/source-hash.sh "$PROJECT_PATH")"
+          } >> "$GITHUB_ENV"
       - name: Image déjà publiée ?
         id: existing
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
         run: |
-          if aws ecr describe-images --repository-name "collector/$PROJECT" --image-ids imageTag="$TAG" >/dev/null 2>&1; then
+          repository="collector/$PROJECT"
+          if aws ecr describe-images --repository-name "$repository" --image-ids imageTag="src-$SOURCE_HASH" >/dev/null 2>&1; then
+            echo "IMAGE=$REGISTRY/$repository:src-$SOURCE_HASH" >> "$GITHUB_ENV"
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "Image des mêmes sources déjà dans ECR (src-$SOURCE_HASH) : réutilisée"
+          elif aws ecr describe-images --repository-name "$repository" --image-ids imageTag="$TAG" >/dev/null 2>&1; then
             echo "found=true" >> "$GITHUB_OUTPUT"
             echo "Image $IMAGE déjà présente dans ECR : réutilisée"
           else
@@ -66,7 +76,10 @@ jobs:
           fi
       - name: Construction de l'image
         if: steps.existing.outputs.found == 'false'
-        run: docker build --file "$PROJECT_PATH/Dockerfile" --tag "$IMAGE" .
+        run: |
+          docker build --file "$PROJECT_PATH/Dockerfile" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --tag "$IMAGE" --tag "${IMAGE%:*}:src-$SOURCE_HASH" .
       - name: Scan Trivy avant publication
         if: steps.existing.outputs.found == 'false'
         run: |
@@ -75,7 +88,9 @@ jobs:
             --severity CRITICAL,HIGH --ignore-unfixed "$IMAGE"
       - name: Publication dans ECR
         if: steps.existing.outputs.found == 'false'
-        run: docker push "$IMAGE"
+        run: |
+          docker push "$IMAGE"
+          docker push "${IMAGE%:*}:src-$SOURCE_HASH"
       - name: Accès au cluster
         run: aws eks update-kubeconfig --name collector --region "$AWS_REGION"
       - name: Déploiement

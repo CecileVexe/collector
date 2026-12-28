@@ -1,0 +1,142 @@
+name: Livraison d'un projet
+
+on:
+  workflow_call:
+    inputs:
+      project:
+        required: true
+        type: string
+      path:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  PROJECT: ${{ inputs.project }}
+  PROJECT_PATH: ${{ inputs.path }}
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      hash: ${{ steps.plan.outputs.hash }}
+      image: ${{ steps.plan.outputs.image }}
+      build: ${{ steps.plan.outputs.build }}
+      staging: ${{ steps.plan.outputs.staging }}
+      production: ${{ steps.plan.outputs.production }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@15fdc3795efecc68a4aa05050ee88d5461c1e549 # v2.2.1
+      - name: Accès au cluster
+        run: aws eks update-kubeconfig --name collector --region "$AWS_REGION"
+      - id: plan
+        name: Comparaison avec ce qui est déployé
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: bash infra/scripts/release-plan.sh "$PROJECT" "$PROJECT_PATH" "$REGISTRY"
+
+  build:
+    name: Image candidate
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      IMAGE: ${{ needs.plan.outputs.image }}
+      HASH: ${{ needs.plan.outputs.hash }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+      - uses: aws-actions/amazon-ecr-login@15fdc3795efecc68a4aa05050ee88d5461c1e549 # v2.2.1
+      - name: Construction
+        run: |
+          docker build --file "$PROJECT_PATH/Dockerfile" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.version=${IMAGE##*:}" \
+            --tag "$IMAGE" --tag "${IMAGE%:*}:src-$HASH" .
+      - name: Scan Trivy avant publication
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.77.0 image --no-progress --exit-code 1 \
+            --severity CRITICAL,HIGH --ignore-unfixed "$IMAGE"
+      - name: Publication dans ECR
+        run: |
+          docker push "$IMAGE"
+          docker push "${IMAGE%:*}:src-$HASH"
+
+  staging:
+    name: Staging
+    needs: [plan, build]
+    if: ${{ !failure() && !cancelled() && needs.plan.outputs.staging == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment:
+      name: staging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+      - name: Accès au cluster
+        run: aws eks update-kubeconfig --name collector --region "$AWS_REGION"
+      - name: Déploiement en staging
+        env:
+          IMAGE: ${{ needs.plan.outputs.image }}
+          SOURCE_HASH: ${{ needs.plan.outputs.hash }}
+        run: bash infra/scripts/deploy.sh "$PROJECT" staging "$IMAGE"
+
+  production:
+    name: Production
+    needs: [plan, staging]
+    if: ${{ !failure() && !cancelled() && needs.plan.outputs.production == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment:
+      name: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+      - name: Accès au cluster
+        run: aws eks update-kubeconfig --name collector --region "$AWS_REGION"
+      - name: Promotion de la même image en production
+        env:
+          IMAGE: ${{ needs.plan.outputs.image }}
+          SOURCE_HASH: ${{ needs.plan.outputs.hash }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          echo "Promotion de $IMAGE (version $VERSION, déjà validée en staging)"
+          bash infra/scripts/deploy.sh "$PROJECT" production "$IMAGE"

@@ -9,6 +9,8 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: ${NAME}
+  annotations:
+    collector.io/source-hash: "${SOURCE_HASH}"
   labels:
     app.kubernetes.io/name: ${NAME}
     app.kubernetes.io/part-of: collector

@@ -1,0 +1,22 @@
+name: Livraison · back-office
+
+on:
+  push:
+    branches: ['release/**', 'hotfix/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-back-office
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: back-office
+    uses: ./.github/workflows/release-project.yml
+    with:
+      project: back-office
+      path: apps/back-office
+    secrets: inherit

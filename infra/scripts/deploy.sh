@@ -9,6 +9,7 @@ seed="${4:-false}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 templates="$root/k8s/apps"
 CERT_ISSUER="${CERT_ISSUER:-letsencrypt-prod}"
+SOURCE_HASH="${SOURCE_HASH:-inconnu}"
 DOMAIN="$(kubectl get configmap collector-platform -n default -o jsonpath='{.data.domain}')"
 
 case "$environment" in
@@ -128,6 +129,7 @@ PY
     host="api-$short$suffix.$DOMAIN"
     echo "::group::Déploiement de $project ($image) sur https://$host"
     render "$templates/service.yaml" NAME="$project" IMAGE="$image" REPLICAS="$replicas" HOST="$host" \
+      SOURCE_HASH="$SOURCE_HASH" \
       CERT_ISSUER="$CERT_ISSUER" \
       CORS_ORIGINS="https://app$suffix.$DOMAIN,https://admin$suffix.$DOMAIN" \
       OIDC_ISSUER="https://auth.$DOMAIN/realms/$realm" \
@@ -162,6 +164,7 @@ PY
     echo "::group::Déploiement de $project ($image) sur https://$host"
     echo "config.json : $config"
     render "$templates/front.yaml" NAME="$project" IMAGE="$image" REPLICAS="$replicas" HOST="$host" \
+      SOURCE_HASH="$SOURCE_HASH" \
       CERT_ISSUER="$CERT_ISSUER" CONFIG_JSON="$config" \
       CONFIG_CHECKSUM="$(sha256sum <<< "$config" | cut -c1-16)" \
       | kubectl apply --namespace "$environment" -f -
