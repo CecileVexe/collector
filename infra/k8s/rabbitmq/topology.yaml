@@ -1,0 +1,244 @@
+apiVersion: rabbitmq.com/v1beta1
+kind: Vhost
+metadata:
+  name: vhost
+spec:
+  name: ${ENVIRONMENT}
+  defaultQueueType: quorum
+  rabbitmqClusterReference:
+    name: collector-rabbit
+    namespace: messaging
+---
+apiVersion: rabbitmq.com/v1beta1
+kind: Exchange
+metadata:
+  name: catalogue-events
+spec:
+  name: catalogue.events
+  vhost: ${ENVIRONMENT}
+  type: topic
+  durable: true
+  rabbitmqClusterReference:
+    name: collector-rabbit
+    namespace: messaging
+---
+apiVersion: rabbitmq.com/v1beta1
+kind: Exchange
+metadata:
+  name: dead-letter
+spec:
+  name: collector.dead-letter
+  vhost: ${ENVIRONMENT}
+  type: direct
+  durable: true
+  rabbitmqClusterReference:
+    name: collector-rabbit
+    namespace: messaging
+---
+apiVersion: rabbitmq.com/v1beta1
+kind: Queue
+metadata:
+  name: notification-price-changed
+spec:
+  name: notification.price-changed
+  vhost: ${ENVIRONMENT}
+  type: quorum
+  durable: true
+  arguments:
+    x-dead-letter-exchange: collector.dead-letter
+    x-dead-letter-routing-key: notification.price-changed
+    x-delivery-limit: 5
+  rabbitmqClusterReference:
+    name: collector-rabbit
+    namespace: messaging
+---
+apiVersion: rabbitmq.com/v1beta1
+kind: Queue
+metadata:
+  name: notification-price-changed-dlq
+spec:
+  name: notification.price-changed.dlq
+  vhost: ${ENVIRONMENT}
+  type: quorum
+  durable: true
+  rabbitmqClusterReference:
+    name: collector-rabbit
+    namespace: messaging
+---
+apiVersion: rabbitmq.com/v1beta1
+kind: Queue
+metadata:
+  name: fraud-catalogue-events
+spec:
+  name: fraud.catalogue-events
+  vhost: ${ENVIRONMENT}
+  type: quorum
+  durable: true
+  arguments:
+    x-dead-letter-exchange: collector.dead-letter
+    x-dead-letter-routing-key: fraud.catalogue-events
+    x-delivery-limit: 5
+  rabbitmqClusterReference:
+    name: collector-rabbit
+    namespace: messaging
+---
+apiVersion: rabbitmq.com/v1beta1
+kind: Queue
+metadata:
+  name: fraud-catalogue-events-dlq
+spec:
+  name: fraud.catalogue-events.dlq
+  vhost: ${ENVIRONMENT}
+  type: quorum
+  durable: true
+  rabbitmqClusterReference:
+    name: collector-rabbit
+    namespace: messaging
+---
+apiVersion: rabbitmq.com/v1beta1
+kind: Binding
+metadata:
+  name: notification-price-changed
+spec:
+  vhost: ${ENVIRONMENT}
+  source: catalogue.events
+  destination: notification.price-changed
+  destinationType: queue
+  routingKey: price.changed.v1
+  rabbitmqClusterReference:
+    name: collector-rabbit
+    namespace: messaging
+---
+apiVersion: rabbitmq.com/v1beta1
+kind: Binding
+metadata:
+  name: fraud-price-changed
+spec:
+  vhost: ${ENVIRONMENT}
+  source: catalogue.events
+  destination: fraud.catalogue-events
+  destinationType: queue
+  routingKey: price.changed.v1
+  rabbitmqClusterReference:
+    name: collector-rabbit
+    namespace: messaging
+---
+apiVersion: rabbitmq.com/v1beta1
+kind: Binding
+metadata:
+  name: fraud-article-created
+spec:
+  vhost: ${ENVIRONMENT}
+  source: catalogue.events
+  destination: fraud.catalogue-events
+  destinationType: queue
+  routingKey: article.created.v1
+  rabbitmqClusterReference:
+    name: collector-rabbit
+    namespace: messaging
+---
+apiVersion: rabbitmq.com/v1beta1
+kind: Binding
+metadata:
+  name: notification-dead-letter
+spec:
+  vhost: ${ENVIRONMENT}
+  source: collector.dead-letter
+  destination: notification.price-changed.dlq
+  destinationType: queue
+  routingKey: notification.price-changed
+  rabbitmqClusterReference:
+    name: collector-rabbit
+    namespace: messaging
+---
+apiVersion: rabbitmq.com/v1beta1
+kind: Binding
+metadata:
+  name: fraud-dead-letter
+spec:
+  vhost: ${ENVIRONMENT}
+  source: collector.dead-letter
+  destination: fraud.catalogue-events.dlq
+  destinationType: queue
+  routingKey: fraud.catalogue-events
+  rabbitmqClusterReference:
+    name: collector-rabbit
+    namespace: messaging
+---
+apiVersion: rabbitmq.com/v1beta1
+kind: User
+metadata:
+  name: ${ENVIRONMENT}-catalogue
+spec:
+  usernameFromMeta: true
+  rabbitmqClusterReference:
+    name: collector-rabbit
+    namespace: messaging
+---
+apiVersion: rabbitmq.com/v1beta1
+kind: Permission
+metadata:
+  name: catalogue
+spec:
+  vhost: ${ENVIRONMENT}
+  userReference:
+    name: ${ENVIRONMENT}-catalogue
+  permissions:
+    configure: "^$"
+    write: "^catalogue\\.events$"
+    read: "^$"
+  rabbitmqClusterReference:
+    name: collector-rabbit
+    namespace: messaging
+---
+apiVersion: rabbitmq.com/v1beta1
+kind: User
+metadata:
+  name: ${ENVIRONMENT}-notification
+spec:
+  usernameFromMeta: true
+  rabbitmqClusterReference:
+    name: collector-rabbit
+    namespace: messaging
+---
+apiVersion: rabbitmq.com/v1beta1
+kind: Permission
+metadata:
+  name: notification
+spec:
+  vhost: ${ENVIRONMENT}
+  userReference:
+    name: ${ENVIRONMENT}-notification
+  permissions:
+    configure: "^$"
+    write: "^$"
+    read: "^notification\\.price-changed$"
+  rabbitmqClusterReference:
+    name: collector-rabbit
+    namespace: messaging
+---
+apiVersion: rabbitmq.com/v1beta1
+kind: User
+metadata:
+  name: ${ENVIRONMENT}-fraud
+spec:
+  usernameFromMeta: true
+  rabbitmqClusterReference:
+    name: collector-rabbit
+    namespace: messaging
+---
+apiVersion: rabbitmq.com/v1beta1
+kind: Permission
+metadata:
+  name: fraud
+spec:
+  vhost: ${ENVIRONMENT}
+  userReference:
+    name: ${ENVIRONMENT}-fraud
+  permissions:
+    configure: "^$"
+    write: "^$"
+    read: "^fraud\\.catalogue-events$"
+  rabbitmqClusterReference:
+    name: collector-rabbit
+    namespace: messaging

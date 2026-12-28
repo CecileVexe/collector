@@ -1,0 +1,22 @@
+name: Livraison · front-office
+
+on:
+  push:
+    branches: ['release/**', 'hotfix/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-front-office
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: front-office
+    uses: ./.github/workflows/release-project.yml
+    with:
+      project: front-office
+      path: apps/front-office
+    secrets: inherit

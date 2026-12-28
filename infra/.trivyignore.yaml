@@ -1,0 +1,7 @@
+misconfigurations:
+  - id: AWS-0039
+    statement: "EKS 1.28 et plus chiffre par défaut toutes les données de l'API Kubernetes (enveloppe KMS v2, clé détenue par AWS). Clé KMS gérée par Collector : plan de remédiation."
+  - id: AWS-0040
+    statement: "Les runners hébergés par GitHub, d'adresses IP variables, doivent joindre l'API du cluster. Accès protégé par l'authentification IAM (entrées d'accès EKS). Point d'accès privé et runner dans le VPC : plan de remédiation."
+  - id: AWS-0041
+    statement: "Même raison que AWS-0040 : impossible de restreindre aux adresses des runners GitHub. Plan de remédiation."

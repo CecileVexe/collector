@@ -1,0 +1,56 @@
+name: Déploiement
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Projet à déployer
+        type: choice
+        options: [tous, catalogue-service, fraud-service, notification-service, front-office, back-office]
+        default: tous
+      environment:
+        description: Environnement cible
+        type: choice
+        options: [staging, production]
+        default: staging
+      seed:
+        description: Insérer les données de démonstration (premier déploiement seulement)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Projets à déployer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      projects: ${{ steps.list.outputs.projects }}
+    steps:
+      - id: list
+        env:
+          PROJECT: ${{ inputs.project }}
+        run: |
+          all='[{"name":"catalogue-service","path":"services/catalogue-service"},{"name":"fraud-service","path":"services/fraud-service"},{"name":"notification-service","path":"services/notification-service"},{"name":"front-office","path":"apps/front-office"},{"name":"back-office","path":"apps/back-office"}]'
+          if [ "$PROJECT" = "tous" ]; then
+            echo "projects=$all" >> "$GITHUB_OUTPUT"
+          else
+            echo "projects=$(jq -c --arg name "$PROJECT" 'map(select(.name == $name))' <<< "$all")" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    name: ${{ matrix.project.name }}
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(needs.plan.outputs.projects) }}
+    uses: ./.github/workflows/deploy-project.yml
+    with:
+      project: ${{ matrix.project.name }}
+      path: ${{ matrix.project.path }}
+      environment: ${{ inputs.environment }}
+      seed: ${{ inputs.seed }}
+    secrets: inherit

@@ -1,0 +1,118 @@
+name: Vérification d'un projet
+
+on:
+  workflow_call:
+    inputs:
+      workspace:
+        required: true
+        type: string
+      path:
+        required: true
+        type: string
+      slug:
+        required: true
+        type: string
+      dockerfile:
+        required: false
+        type: boolean
+        default: false
+      lint:
+        required: false
+        type: boolean
+        default: false
+      unit:
+        required: false
+        type: boolean
+        default: false
+      integration:
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  WORKSPACE: ${{ inputs.workspace }}
+
+jobs:
+  lint:
+    name: lint
+    if: inputs.lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - name: Lint
+        run: npm run lint -w "$WORKSPACE"
+
+  unit:
+    name: tests unitaires
+    if: inputs.unit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - name: Tests unitaires et couverture
+        run: npm run test:cov -w "$WORKSPACE"
+      - name: Rapport de couverture
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-${{ inputs.slug }}
+          path: ${{ inputs.path }}/coverage/lcov.info
+          if-no-files-found: ignore
+          retention-days: 7
+
+  integration:
+    name: tests d'intégration
+    if: inputs.integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - name: Tests d'intégration (Testcontainers)
+        run: npm run test:integration -w "$WORKSPACE"
+
+  build:
+    name: compilation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - name: Compilation
+        run: npm run build -w "$WORKSPACE" --if-present
+
+  image:
+    name: image + Trivy
+    needs: [lint, unit, integration, build]
+    if: ${{ !failure() && !cancelled() && inputs.dockerfile }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PROJECT_PATH: ${{ inputs.path }}
+      IMAGE: collector/${{ inputs.slug }}:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Construction de l'image
+        run: docker build --file "$PROJECT_PATH/Dockerfile" --tag "$IMAGE" .
+
+      - name: Scan de l'image (Trivy, vulnérabilités critiques et hautes corrigeables)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.77.0 image --no-progress --exit-code 1 \
+            --severity CRITICAL,HIGH --ignore-unfixed "$IMAGE"

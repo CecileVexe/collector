@@ -1,0 +1,22 @@
+name: Livraison · catalogue-service
+
+on:
+  push:
+    branches: ['release/**', 'hotfix/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-catalogue-service
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: catalogue-service
+    uses: ./.github/workflows/release-project.yml
+    with:
+      project: catalogue-service
+      path: services/catalogue-service
+    secrets: inherit

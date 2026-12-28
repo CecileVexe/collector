@@ -1,0 +1,27 @@
+{
+  "name": "@collector/web-kit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "oxlint src/"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "^5.108.7",
+    "react": "^19.3.1",
+    "react-oidc-context": "^3.3.1"
+  },
+  "devDependencies": {
+    "@tanstack/react-query": "^5.108.7",
+    "@types/react": "^19.3.0",
+    "oidc-client-ts": "^3.5.0",
+    "oxlint": "^1.94.0",
+    "react": "^19.3.1",
+    "react-oidc-context": "^3.3.1",
+    "typescript": "~7.0.2"
+  }
+}
