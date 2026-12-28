@@ -16,6 +16,7 @@
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "test:integration": "vitest run --config ./vitest.config.integration.ts",
+    "test:integration:cov": "vitest run --config ./vitest.config.integration.ts --coverage",
     "start:local": "node --env-file=.env dist/main.js",
     "migrate:local": "node --env-file=.env dist/database/migrate.cli.js",
     "seed": "node dist/database/seed.cli.js",
